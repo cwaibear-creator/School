@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>家長同意書</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #f5f5f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 16px;
+    }
+
+    /* 區塊 1 — 標題 */
+    .school-name {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #222;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #666;
+    }
+
+    /* 區塊 2 — 表單 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+    .form-group.full { grid-column: 1 / -1; }
+    label {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    input[type="text"] {
+      border: 1px solid #d0d0d0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 15px;
+      min-height: 44px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    input[type="text"]:focus { border-color: #1a73e8; }
+
+    /* 區塊 3 — 簽名 */
+    .sig-wrapper {
+      margin-top: 20px;
+      position: relative;
+    }
+    .sig-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .sig-hint {
+      font-size: 12px;
+      color: #999;
+      text-align: center;
+      margin-top: 6px;
+    }
+    #sig-canvas {
+      display: block;
+      width: 100%;
+      height: 180px;
+      background: #fafafa;
+      border: 1px solid #d0d0d0;
+      border-radius: 8px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #clear-btn {
+      font-size: 13px;
+      color: #555;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+    #clear-btn:hover { background: #f0f0f0; }
+
+    /* 區塊 4 — 按鈕列 */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    button {
+      min-height: 44px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: background .15s, opacity .15s;
+    }
+    #preview-btn {
+      background: #fff;
+      border: 1px solid #ccc;
+      color: #333;
+      padding: 0 18px;
+      flex: 0 0 auto;
+    }
+    #preview-btn:hover { background: #f5f5f5; }
+    #submit-btn {
+      background: #1a73e8;
+      color: #fff;
+      padding: 0 22px;
+      flex: 1 1 auto;
+    }
+    #submit-btn:hover:not(:disabled) { background: #1558b0; }
+    #submit-btn:disabled { opacity: .6; cursor: not-allowed; }
+
+    /* 區塊 5 — 狀態列 */
+    #status {
+      margin-top: 12px;
+      font-size: 14px;
+      min-height: 22px;
+      color: #555;
+    }
+    #status.success { color: #1e7e34; font-weight: 600; }
+    #status.error   { color: #c0392b; }
+
+    /* 隱藏截圖區 */
+    #snapshot-area {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 560px;
+      background: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      padding: 32px 36px;
+      color: #222;
+    }
+    #snapshot-area .s-school { font-size: 12px; color: #888; margin-bottom: 4px; }
+    #snapshot-area .s-title  { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+    #snapshot-area table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
+    #snapshot-area td { padding: 7px 10px; border: 1px solid #ddd; }
+    #snapshot-area td:first-child { width: 90px; color: #555; background: #f9f9f9; }
+    #snapshot-area .s-sig-label { font-size: 13px; color: #555; margin-bottom: 6px; }
+    #snapshot-area #s-sig { max-width: 100%; border: 1px solid #d0d0d0; border-radius: 4px; display: block; }
+    #snapshot-area .s-footer { margin-top: 20px; font-size: 11px; color: #aaa; text-align: center; }
+  </style>
+</head>
+<body>
+
+<!-- 區塊 1 — 標題卡片 -->
+<div class="card">
+  <p class="school-name">學校名稱</p>
+  <h1>家長同意書</h1>
+  <p class="subtitle">請填寫資料並簽名，按送出後將自動寄至學校信箱</p>
+
+  <!-- 區塊 2 — 表單欄位 -->
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="parent-name">家長姓名 <span style="color:#c00">*</span></label>
+      <input type="text" id="parent-name" placeholder="請輸入家長姓名">
+    </div>
+    <div class="form-group">
+      <label for="student-name">學生姓名 <span style="color:#c00">*</span></label>
+      <input type="text" id="student-name" placeholder="請輸入學生姓名">
+    </div>
+    <div class="form-group full">
+      <label for="class-name">班級（選填）</label>
+      <input type="text" id="class-name" placeholder="例：三年二班">
+    </div>
+  </div>
+
+  <!-- 區塊 3 — 簽名區 -->
+  <div class="sig-wrapper">
+    <div class="sig-label-row">
+      <label style="margin:0">手寫簽名 <span style="color:#c00">*</span></label>
+      <button id="clear-btn" type="button">清除</button>
+    </div>
+    <canvas id="sig-canvas"></canvas>
+    <p class="sig-hint">請用手指或滑鼠簽名</p>
+  </div>
+
+  <!-- 區塊 4 — 按鈕列 -->
+  <div class="btn-row">
+    <button id="preview-btn" type="button">預覽</button>
+    <button id="submit-btn" type="button">✉ 送出同意書</button>
+  </div>
+
+  <!-- 區塊 5 — 狀態列 -->
+  <div id="status"></div>
+</div>
+
+<!-- 隱藏截圖區塊 -->
+<div id="snapshot-area">
+  <p class="s-school">學校名稱</p>
+  <p class="s-title">家長同意書</p>
+  <table>
+    <tr><td>家長姓名</td><td id="s-parent"></td></tr>
+    <tr><td>學生姓名</td><td id="s-student"></td></tr>
+    <tr><td>班級</td><td id="s-class"></td></tr>
+    <tr><td>簽署時間</td><td id="s-time"></td></tr>
+  </table>
+  <p class="s-sig-label">簽名</p>
+  <img id="s-sig" alt="簽名">
+  <p class="s-footer">此文件由電子簽名系統產生</p>
+</div>
+
+<script>
+  // ── EmailJS 設定（部署前替換） ──
+  const TO_EMAIL            = 'ymsh-tg@ymsh.hcc.edu.tw';
+  const EMAILJS_PUBLIC_KEY  = 'R_XnCybcl-wVt6nc3';
+  const EMAILJS_SERVICE_ID  = 'service_my0tkqp';
+  const EMAILJS_TEMPLATE_ID = 'template_rqvsgjf';
+
+  emailjs.init(EMAILJS_PUBLIC_KEY);
+
+  // ── Canvas 簽名 ──
+  const canvas = document.getElementById('sig-canvas');
+  const ctx    = canvas.getContext('2d');
+  let hasSig   = false;
+  let drawing  = false;
+
+  function resizeCanvas() {
+    const ratio = window.devicePixelRatio || 1;
+    // 固定內部解析度 1040×360
+    canvas.width  = 1040;
+    canvas.height = 360;
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth   = 2.5;
+    ctx.lineCap     = 'round';
+    ctx.lineJoin    = 'round';
+  }
+  resizeCanvas();
+
+  function getPos(e) {
+    const rect   = canvas.getBoundingClientRect();
+    const scaleX = canvas.width  / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const src    = e.touches ? e.touches[0] : e;
+    return {
+      x: (src.clientX - rect.left) * scaleX,
+      y: (src.clientY - rect.top)  * scaleY,
+    };
+  }
+
+  canvas.addEventListener('mousedown', e => {
+    drawing = true;
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  });
+  canvas.addEventListener('mousemove', e => {
+    if (!drawing) return;
+    const p = getPos(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    hasSig = true;
+  });
+  canvas.addEventListener('mouseup',   () => { drawing = false; });
+  canvas.addEventListener('mouseleave',() => { drawing = false; });
+
+  canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    drawing = true;
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  }, { passive: false });
+  canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    if (!drawing) return;
+    const p = getPos(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    hasSig = true;
+  }, { passive: false });
+  canvas.addEventListener('touchend',   () => { drawing = false; });
+
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hasSig = false;
+  });
+
+  // ── 驗證 ──
+  function validate() {
+    const parentName  = document.getElementById('parent-name').value.trim();
+    const studentName = document.getElementById('student-name').value.trim();
+    const className   = document.getElementById('class-name').value.trim();
+    if (!parentName)  { alert('請填寫家長姓名');     return null; }
+    if (!studentName) { alert('請填寫學生姓名');     return null; }
+    if (!hasSig)      { alert('請在簽名區完成簽名'); return null; }
+    return { parentName, studentName, className };
+  }
+
+  // ── 填入截圖區 ──
+  function buildSnapshot(data) {
+    document.getElementById('s-parent').textContent  = data.parentName;
+    document.getElementById('s-student').textContent = data.studentName;
+    document.getElementById('s-class').textContent   = data.className || '—';
+    document.getElementById('s-time').textContent    = new Date().toLocaleString('zh-TW');
+    document.getElementById('s-sig').src             = canvas.toDataURL('image/png');
+  }
+
+  // ── 預覽 ──
+  document.getElementById('preview-btn').addEventListener('click', async () => {
+    const data = validate();
+    if (!data) return;
+    buildSnapshot(data);
+    const snap = await html2canvas(document.getElementById('snapshot-area'), { scale: 1.5, useCORS: true });
+    const win  = window.open('', '_blank');
+    win.document.write(`<img src="${snap.toDataURL()}" style="max-width:100%">`);
+  });
+
+  // ── 送出 ──
+  const submitBtn = document.getElementById('submit-btn');
+  const statusEl  = document.getElementById('status');
+
+  function setStatus(msg, cls) {
+    statusEl.textContent = msg;
+    statusEl.className   = cls || '';
+  }
+
+  submitBtn.addEventListener('click', async () => {
+    const data = validate();
+    if (!data) return;
+
+    submitBtn.disabled = true;
+    setStatus('截圖中，請稍候…');
+
+    buildSnapshot(data);
+
+    let imageData;
+    try {
+      const snap = await html2canvas(document.getElementById('snapshot-area'), { scale: 2, useCORS: true });
+      imageData  = snap.toDataURL('image/png');
+    } catch (err) {
+      setStatus('截圖失敗：' + err.message, 'error');
+      submitBtn.disabled = false;
+      return;
+    }
+
+    setStatus('寄送中…');
+
+    const signTime = document.getElementById('s-time').textContent;
+
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_email:     TO_EMAIL,
+        parent_name:  data.parentName,
+        student_name: data.studentName,
+        class_name:   data.className,
+        sign_time:    signTime,
+        image_data:   imageData,
+      });
+      setStatus('✓ 已成功送出！', 'success');
+      submitBtn.textContent = '✓ 已送出';
+    } catch (err) {
+      setStatus('寄送失敗：' + (err.text || err.message), 'error');
+      submitBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
